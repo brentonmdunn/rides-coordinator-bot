@@ -317,6 +317,14 @@ export interface LateReactionWindows {
     sunday: LateReactionWindow
 }
 
+export const PhoneStatus = {
+    Ok: 'ok',
+    Invalid: 'invalid',
+    Missing: 'missing',
+} as const
+
+export type PhoneStatus = typeof PhoneStatus[keyof typeof PhoneStatus]
+
 /**
  * A pickup info entry from `GET /api/pickup-info`.
  */
@@ -332,7 +340,7 @@ export interface PickupInfoPerson {
     phone: string | null
     /** Formatted as `(858) 555-1234`, or null when there's nothing to show. */
     phone_display: string | null
-    phone_status: 'ok' | 'invalid' | 'missing'
+    phone_status: PhoneStatus
     /** ISO 8601 timestamp. */
     updated_at: string | null
 }
