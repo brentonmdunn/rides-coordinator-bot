@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 from ridebot.repositories.ride_events_repository import RideEventsRepository
+from ridebot.utils.constants import RIDE_EVENT_STALE_AFTER
 from ridebot.utils.time_helpers import get_current_cycle_start
 from shared.core.database import AsyncSessionLocal
 from shared.core.enums import (
@@ -474,7 +475,7 @@ def freshness(announcements):
         active
         and (
             timestamp is None
-            or datetime.now(UTC).replace(tzinfo=None) - timestamp > timedelta(minutes=15)
+            or datetime.now(UTC).replace(tzinfo=None) - timestamp > RIDE_EVENT_STALE_AFTER
         )
     )
     return {

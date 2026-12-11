@@ -80,6 +80,9 @@ LLM_RETRY_WAIT_SECONDS = 5
 # Ride coverage
 COVERAGE_STATUS_DEFAULT_HOURS = 24
 
+# Ride events
+RIDE_EVENT_STALE_AFTER = timedelta(minutes=15)
+
 # Ask rides job
 ASK_RIDES_ACTIVE_CACHE_TTL = 60  # seconds (during Wednesday active period)
 ASK_RIDES_HOURLY_CACHE_TTL = 60 * 60  # seconds (during active hours)
