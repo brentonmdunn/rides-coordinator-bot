@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from ridebot.repositories.ride_events_repository import RideEventsRepository
 from ridebot.utils.time_helpers import get_current_cycle_start
+from shared.core import enums
 from shared.core.database import AsyncSessionLocal
 from shared.core.enums import AskRidesMessage, AskRidesMessageType, ChannelIds, Emoji, RideOption
 from shared.core.models import (
@@ -16,17 +17,26 @@ from shared.core.models import (
 )
 from shared.utils.datetimes import to_iso_utc
 
-ASK_TO_TYPE: dict[str, AskRidesMessageType] = {
+_LEGACY_MESSAGE_TYPES: dict[str, AskRidesMessageType] = {
     AskRidesMessage.FRIDAY_FELLOWSHIP: AskRidesMessageType.FRIDAY_FELLOWSHIP,
     AskRidesMessage.SUNDAY_SERVICE: AskRidesMessageType.SUNDAY_SERVICE,
     AskRidesMessage.SUNDAY_CLASS: AskRidesMessageType.SUNDAY_CLASS,
 }
-DAY_TO_TYPE = {
-    "friday": AskRidesMessageType.FRIDAY_FELLOWSHIP,
-    "sunday": AskRidesMessageType.SUNDAY_SERVICE,
-    "sunday_class": AskRidesMessageType.SUNDAY_CLASS,
-    "wednesday": AskRidesMessageType.WEDNESDAY_FELLOWSHIP,
+_JOB_MESSAGE_TYPES: dict[str, AskRidesMessageType] = {
+    enums.JobName.FRIDAY: AskRidesMessageType.FRIDAY_FELLOWSHIP,
+    enums.JobName.SUNDAY: AskRidesMessageType.SUNDAY_SERVICE,
+    enums.JobName.SUNDAY_CLASS: AskRidesMessageType.SUNDAY_CLASS,
+    enums.JobName.WEDNESDAY: AskRidesMessageType.WEDNESDAY_FELLOWSHIP,
 }
+
+
+def _message_type_for_selector(day: object) -> AskRidesMessageType | None:
+    """Accept legacy display names and case-insensitive job names."""
+    selector = str(day)
+    legacy_type = _LEGACY_MESSAGE_TYPES.get(selector)
+    if legacy_type is not None:
+        return legacy_type
+    return _JOB_MESSAGE_TYPES.get(selector.lower())
 
 
 @dataclass(frozen=True)
@@ -203,7 +213,7 @@ class RideEventsService:
                 if announcement is None or announcement.channel_id != str(channel_id):
                     return None
                 return await session.get(RideEvent, announcement.event_id)
-            message_type = ASK_TO_TYPE.get(str(day)) or DAY_TO_TYPE.get(str(day).lower())
+            message_type = _message_type_for_selector(day)
             if message_type is None:
                 raise ValueError(f"Unknown ride selector: {day}")
             from ridebot.utils.constants import GUILD_ID
@@ -215,7 +225,7 @@ class RideEventsService:
     @staticmethod
     async def current_message(day, channel_id, *, kind="rider"):
         """Return a stored source ID for compatibility with existing selectors."""
-        message_type = ASK_TO_TYPE.get(str(day)) or DAY_TO_TYPE.get(str(day).lower())
+        message_type = _message_type_for_selector(day)
         if message_type is None:
             return None
         async with AsyncSessionLocal() as session:
