@@ -64,6 +64,23 @@ async def test_cleared_emoji_preserves_other_choice(store):
 
 
 @pytest.mark.asyncio
+async def test_conflicting_return_reactions_require_review(store):
+    ride = await register()
+    await record(selection=choice(emoji="🍔"))
+    await record(selection=choice(emoji="🏠"))
+    request = (await RideEventsService.workflow(ride.id))[1][0]
+    assert request.return_preference == "custom"
+    assert request.needs_review
+
+    await record(
+        selection=choice(emoji="🏠"), active=False, observed_at=OBSERVED + timedelta(seconds=1)
+    )
+    request = (await RideEventsService.workflow(ride.id))[1][0]
+    assert request.return_preference == "lunch"
+    assert not request.needs_review
+
+
+@pytest.mark.asyncio
 async def test_custom_request_survives_reaction_removal_and_manual_rider_needs_no_discord(store):
     ride = await register()
     await record()

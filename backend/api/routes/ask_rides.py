@@ -55,6 +55,7 @@ from shared.core.enums import (
     FellowshipSeason,
     JobName,
     PickupSummarySlot,
+    ReturnPreference,
 )
 
 logger = logging.getLogger(__name__)
@@ -480,9 +481,11 @@ async def get_ask_rides_reactions(message_type: str):
             if workflow:
                 for request in workflow[1]:
                     if request.discord_user_id is None:
-                        emoji = {"home": "🏠", "lunch": "🍔", "custom": "✳️"}.get(
-                            request.return_preference, "➕"
-                        )
+                        emoji = {
+                            ReturnPreference.HOME: "🏠",
+                            ReturnPreference.LUNCH: "🍔",
+                            ReturnPreference.CUSTOM: "✳️",
+                        }.get(request.return_preference, "➕")
                         non_discord.setdefault(emoji, []).append(request.name)
                 result["needs_review"] = sum(request.needs_review for request in workflow[1])
 

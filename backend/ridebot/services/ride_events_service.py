@@ -14,6 +14,7 @@ from shared.core.enums import (
     AskRidesMessageType,
     ChannelIds,
     Emoji,
+    ReturnPreference,
     RideOption,
 )
 from shared.core.models import (
@@ -220,7 +221,9 @@ class RideEventsService:
             )
 
     @staticmethod
-    async def current_message(day, channel_id, *, kind: AnnouncementKind | str = AnnouncementKind.RIDER):
+    async def current_message(
+        day, channel_id, *, kind: AnnouncementKind | str = AnnouncementKind.RIDER
+    ):
         """Return a stored source ID for compatibility with existing selectors."""
         message_type = ASK_TO_TYPE.get(str(day)) or DAY_TO_TYPE.get(str(day).lower())
         if message_type is None:
@@ -316,17 +319,11 @@ class RideEventsService:
         identity_key=None,
         source="manual",
         pickup=True,
-        return_preference="unknown",
+        return_preference: ReturnPreference | str = ReturnPreference.UNKNOWN,
         active=True,
     ):
         """Create/update a participant without requiring a Discord account or reaction."""
-        if not name.strip() or return_preference not in {
-            "home",
-            "lunch",
-            "custom",
-            "unknown",
-            "none",
-        }:
+        if not name.strip() or return_preference not in set(ReturnPreference):
             raise ValueError("A name and valid return preference are required")
         key = (
             f"discord:{discord_user_id}"
@@ -349,7 +346,7 @@ class RideEventsService:
                 session.add(row)
             row.name, row.location, row.details = name.strip(), location, details
             row.active, row.pickup, row.return_preference = active, pickup, return_preference
-            row.needs_review = return_preference == "custom" or bool(details)
+            row.needs_review = return_preference == ReturnPreference.CUSTOM or bool(details)
             row.updated_at = now
             await session.flush()
             return row
@@ -367,7 +364,7 @@ class RideEventsService:
             name=name,
             details=text.strip(),
             source="discord",
-            return_preference="custom",
+            return_preference=ReturnPreference.CUSTOM,
         )
 
     @staticmethod
@@ -414,9 +411,15 @@ class RideEventsService:
         for row in requests:
             if row.identity_key in excluded:
                 continue
-            if option == RideOption.SUNDAY_DROPOFF_BACK and row.return_preference != "home":
+            if (
+                option == RideOption.SUNDAY_DROPOFF_BACK
+                and row.return_preference != ReturnPreference.HOME
+            ):
                 continue
-            if option == RideOption.SUNDAY_DROPOFF_LUNCH and row.return_preference != "lunch":
+            if (
+                option == RideOption.SUNDAY_DROPOFF_LUNCH
+                and row.return_preference != ReturnPreference.LUNCH
+            ):
                 continue
             if (option is None or "dropoff" not in str(option).lower()) and not row.pickup:
                 continue
@@ -522,15 +525,19 @@ async def _refresh_requests(session, event_id, timestamp):
         row.location = person.location if person else row.location
         emojis = {r.emoji for r in rows}
         row.active, row.pickup = True, bool(emojis - {str(Emoji.DRIVE_BACK)})
-        preferences = ({"lunch"} if str(Emoji.LUNCH) in emojis else set()) | (
-            {"home"} if emojis & {str(Emoji.NO_LUNCH), str(Emoji.FRIDAY_FELLOWSHIP)} else set()
-        )
+        preferences = set()
+        if str(Emoji.LUNCH) in emojis:
+            preferences.add(ReturnPreference.LUNCH)
+        if emojis & {str(Emoji.NO_LUNCH), str(Emoji.FRIDAY_FELLOWSHIP)}:
+            preferences.add(ReturnPreference.HOME)
+
         row.needs_review = bool(emojis - known) or len(preferences) > 1 or bool(row.details)
-        row.return_preference = (
-            next(iter(preferences))
-            if len(preferences) == 1 and not row.needs_review
-            else ("custom" if row.needs_review else "unknown")
-        )
+        if row.needs_review:
+            row.return_preference = ReturnPreference.CUSTOM
+        elif preferences:
+            row.return_preference = next(iter(preferences))
+        else:
+            row.return_preference = ReturnPreference.UNKNOWN
         row.updated_at = timestamp
     for row in existing.values():
         if row.source == "discord" and row.discord_user_id and row.discord_user_id not in grouped:

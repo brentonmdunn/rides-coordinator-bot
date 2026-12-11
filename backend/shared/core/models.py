@@ -20,6 +20,7 @@ from shared.core.enums import (
     AskRidesScheduleSlot,
     JobName,
     PickupSummarySlot,
+    ReturnPreference,
 )
 
 
@@ -371,7 +372,9 @@ class RideAnnouncement(Base):
     signup_emojis: Mapped[list[str]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     last_reconciled_at: Mapped[datetime | None]
-    kind: Mapped[str] = mapped_column(default=AnnouncementKind.RIDER, server_default=AnnouncementKind.RIDER)
+    kind: Mapped[str] = mapped_column(
+        default=AnnouncementKind.RIDER, server_default=AnnouncementKind.RIDER
+    )
     state_changed_at: Mapped[datetime | None]
     deleted_at: Mapped[datetime | None]
     last_checked_at: Mapped[datetime | None]
@@ -410,6 +413,6 @@ class RideRequest(Base):
     details: Mapped[str | None]
     active: Mapped[bool] = mapped_column(default=True)
     pickup: Mapped[bool] = mapped_column(default=True)
-    return_preference: Mapped[str] = mapped_column(default="unknown")
+    return_preference: Mapped[str] = mapped_column(default=ReturnPreference.UNKNOWN)
     needs_review: Mapped[bool] = mapped_column(default=False)
     updated_at: Mapped[datetime]

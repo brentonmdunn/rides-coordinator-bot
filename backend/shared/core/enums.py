@@ -284,3 +284,13 @@ class AnnouncementKind(StrEnum):
 
     RIDER = "rider"
     DRIVER = "driver"
+
+
+class ReturnPreference(StrEnum):
+    """A rider's preference for a return trip."""
+
+    HOME = "home"
+    LUNCH = "lunch"
+    CUSTOM = "custom"
+    UNKNOWN = "unknown"
+    NONE = "none"
