@@ -16,6 +16,7 @@ from shared.core.enums import (
     Emoji,
     ReturnPreference,
     RideOption,
+    RideRequestSource,
 )
 from shared.core.models import (
     RideAnnouncement,
@@ -317,7 +318,7 @@ class RideEventsService:
         details=None,
         discord_user_id=None,
         identity_key=None,
-        source="manual",
+        source: RideRequestSource | str = RideRequestSource.MANUAL,
         pickup=True,
         return_preference: ReturnPreference | str = ReturnPreference.UNKNOWN,
         active=True,
@@ -363,7 +364,7 @@ class RideEventsService:
             discord_user_id=str(discord_user_id),
             name=name,
             details=text.strip(),
-            source="discord",
+            source=RideRequestSource.DISCORD,
             return_preference=ReturnPreference.CUSTOM,
         )
 
@@ -513,12 +514,12 @@ async def _refresh_requests(session, event_id, timestamp):
                 event_id=event_id,
                 identity_key=key,
                 discord_user_id=user_id,
-                source="discord",
+                source=RideRequestSource.DISCORD,
                 details=None,
             )
             session.add(row)
         person = roster.get(user_id)
-        if row.source == "manual":
+        if row.source == RideRequestSource.MANUAL:
             continue
         row.name = person.name if person else rows[-1].display_name
         row.location = person.location if person else row.location
@@ -539,7 +540,11 @@ async def _refresh_requests(session, event_id, timestamp):
             row.return_preference = ReturnPreference.UNKNOWN
         row.updated_at = timestamp
     for row in existing.values():
-        if row.source == "discord" and row.discord_user_id and row.discord_user_id not in grouped:
+        if (
+            row.source == RideRequestSource.DISCORD
+            and row.discord_user_id
+            and row.discord_user_id not in grouped
+        ):
             row.active = bool(row.details)
             row.updated_at = timestamp
     await session.flush()
