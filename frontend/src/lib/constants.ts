@@ -1,6 +1,7 @@
 // Timing
 export const QUERY_STALE_5_MIN = 5 * 60 * 1000;
 export const QUERY_STALE_1_MIN = 60_000;
+export const REACTION_REFETCH_INTERVAL_MS = 60_000;
 export const COPY_FEEDBACK_MS = 2000;
 export const HINT_MESSAGE_MS = 1500;
 export const LOCATION_TOGGLE_DELAY_MS = 400;
