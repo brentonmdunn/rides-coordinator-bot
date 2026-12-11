@@ -11,6 +11,7 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from shared.core.enums import AnnouncementKind
 from shared.core.models import (
     Locations,
     RideAnnouncement,
@@ -60,7 +61,7 @@ class RideEventsRepository:
         channel_id: str,
         message_id: str,
         signup_emojis: list[str],
-        kind: str = "rider",
+        kind: AnnouncementKind | str = AnnouncementKind.RIDER,
     ) -> RideAnnouncement:
         """Bind a message once; reject attempts to reinterpret its event or choices."""
         await session.execute(
@@ -188,7 +189,7 @@ class RideEventsRepository:
             .where(
                 RideAnnouncement.event_id == event_id,
                 RideSignup.active.is_(True),
-                RideAnnouncement.kind == "rider",
+                RideAnnouncement.kind == AnnouncementKind.RIDER,
                 RideAnnouncement.deleted_at.is_(None),
             )
             .order_by(RideSignup.discord_user_id, RideSignup.message_id, RideSignup.emoji)
@@ -196,7 +197,7 @@ class RideEventsRepository:
         return result.all()
 
     @staticmethod
-    async def current_announcement(session, message_type, channel_id, cycle_start, *, kind="rider"):
+    async def current_announcement(session, message_type, channel_id, cycle_start, *, kind: AnnouncementKind | str = AnnouncementKind.RIDER):
         """Select an explicitly dated event for the current cycle, scoped to its channel."""
         from datetime import timedelta
 
@@ -273,7 +274,7 @@ class RideEventsRepository:
         return row
 
     @staticmethod
-    async def source_choices(session, event_id, kind="rider"):
+    async def source_choices(session, event_id, kind: AnnouncementKind | str = AnnouncementKind.RIDER):
         """Read all current selections for one event/interface role."""
         return list(
             (

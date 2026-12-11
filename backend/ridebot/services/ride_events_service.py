@@ -8,7 +8,14 @@ from uuid import uuid4
 from ridebot.repositories.ride_events_repository import RideEventsRepository
 from ridebot.utils.time_helpers import get_current_cycle_start
 from shared.core.database import AsyncSessionLocal
-from shared.core.enums import AskRidesMessage, AskRidesMessageType, ChannelIds, Emoji, RideOption
+from shared.core.enums import (
+    AnnouncementKind,
+    AskRidesMessage,
+    AskRidesMessageType,
+    ChannelIds,
+    Emoji,
+    RideOption,
+)
 from shared.core.models import (
     RideAnnouncement,
     RideEvent,
@@ -66,10 +73,10 @@ class RideEventsService:
         channel_id: str,
         message_id: str,
         signup_emojis: list[str],
-        kind: str = "rider",
+        kind: AnnouncementKind | str = AnnouncementKind.RIDER,
     ) -> None:
         """Associate a Discord message with an already-persisted event."""
-        if kind not in {"rider", "driver"}:
+        if kind not in set(AnnouncementKind):
             raise ValueError("Announcement kind must be rider or driver")
         async with AsyncSessionLocal() as session, session.begin():
             if await session.get(RideEvent, event_id) is None:
@@ -192,7 +199,7 @@ class RideEventsService:
         message_id=None,
         channel_id=ChannelIds.REFERENCES__RIDES_ANNOUNCEMENTS,
         event_id=None,
-        kind="rider",
+        kind: AnnouncementKind | str = AnnouncementKind.RIDER,
     ):
         """Resolve explicit event IDs or legacy selectors entirely from the database."""
         async with AsyncSessionLocal() as session:
@@ -213,7 +220,7 @@ class RideEventsService:
             )
 
     @staticmethod
-    async def current_message(day, channel_id, *, kind="rider"):
+    async def current_message(day, channel_id, *, kind: AnnouncementKind | str = AnnouncementKind.RIDER):
         """Return a stored source ID for compatibility with existing selectors."""
         message_type = ASK_TO_TYPE.get(str(day)) or DAY_TO_TYPE.get(str(day).lower())
         if message_type is None:
@@ -258,7 +265,7 @@ class RideEventsService:
         }
 
     @staticmethod
-    async def breakdown(day, channel_id, *, kind="rider"):
+    async def breakdown(day, channel_id, *, kind: AnnouncementKind | str = AnnouncementKind.RIDER):
         """Return stored reaction breakdown and freshness without a gateway client."""
         event = await RideEventsService.resolve_event(day=day, channel_id=channel_id, kind=kind)
         if event is None:

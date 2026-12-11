@@ -2,7 +2,14 @@
 
 from ridebot.services.ride_events_service import RideEventsService
 from ridebot.utils.cache import alru_cache
-from shared.core.enums import AskRidesMessage, CacheNamespace, ChannelIds, Emoji, RideOption
+from shared.core.enums import (
+    AnnouncementKind,
+    AskRidesMessage,
+    CacheNamespace,
+    ChannelIds,
+    Emoji,
+    RideOption,
+)
 
 
 class ReactionService:
@@ -34,7 +41,7 @@ class ReactionService:
         if event not in (AskRidesMessage.FRIDAY_FELLOWSHIP, AskRidesMessage.SUNDAY_SERVICE):
             raise ValueError(f"Invalid event for driver reactions: {event}")
         return await RideEventsService.breakdown(
-            event, ChannelIds.SERVING__DRIVER_CHAT_WOOOOO, kind="driver"
+            event, ChannelIds.SERVING__DRIVER_CHAT_WOOOOO, kind=AnnouncementKind.DRIVER
         )
 
     async def get_drive_back_usernames(self, channel_id, message_id):
@@ -59,7 +66,7 @@ class ReactionService:
     @alru_cache(ttl=0, ignore_self=True, namespace=CacheNamespace.ASK_DRIVERS_MESSAGE_ID)
     async def find_driver_message(self, event, channel_id=ChannelIds.SERVING__DRIVER_CHAT_WOOOOO):
         """Resolve a current-cycle driver source mapping."""
-        return await RideEventsService.current_message(event, channel_id, kind="driver")
+        return await RideEventsService.current_message(event, channel_id, kind=AnnouncementKind.DRIVER)
 
     async def _find_all_driver_messages(self, channel_id=ChannelIds.SERVING__DRIVER_CHAT_WOOOOO):
         """Read driver mappings without Discord history scans."""

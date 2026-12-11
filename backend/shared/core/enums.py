@@ -277,3 +277,10 @@ DAY_TO_ASK_RIDES_MESSAGE: dict[JobName, AskRidesMessage] = {
     JobName.SUNDAY: AskRidesMessage.SUNDAY_SERVICE,
     JobName.SUNDAY_CLASS: AskRidesMessage.SUNDAY_CLASS,
 }
+
+
+class AnnouncementKind(StrEnum):
+    """The participants served by an announcement."""
+
+    RIDER = "rider"
+    DRIVER = "driver"

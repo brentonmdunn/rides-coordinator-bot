@@ -11,6 +11,7 @@ from ridebot.services.ride_events_service import RideEventsService
 from ridebot.utils.time_helpers import get_next_date_obj
 from shared.core.database import AsyncSessionLocal
 from shared.core.enums import (
+    AnnouncementKind,
     AskRidesMessageType,
     ChannelIds,
     DaysOfWeek,
@@ -68,7 +69,7 @@ async def _ask_drivers_template(
                 channel_id=str(channel_id),
                 message_id=str(sent_message.id),
                 signup_emojis=emojis,
-                kind="driver",
+                kind=AnnouncementKind.DRIVER,
             )
         for emoji in emojis:
             await sent_message.add_reaction(emoji)
