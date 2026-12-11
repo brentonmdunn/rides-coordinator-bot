@@ -12,7 +12,7 @@ from ridebot.services.driver_service import DriverService
 from ridebot.services.ride_events_service import ReactionChoice, RideEventsService
 from ridebot.utils.ask_rides_defaults import DEFAULT_TEMPLATES
 from ridebot.utils.time_helpers import LA_TZ, get_current_cycle_start
-from shared.core.enums import AskRidesMessageType, ChannelIds, DaysOfWeek
+from shared.core.enums import AnnouncementKind, AskRidesMessageType, ChannelIds, DaysOfWeek
 
 logger = logging.getLogger(__name__)
 WEEKDAYS = {
@@ -180,7 +180,7 @@ class RideEventSyncService:
                 channel_id=str(channel.id),
                 message_id=str(message.id),
                 signup_emojis=emojis,
-                kind="driver",
+                kind=AnnouncementKind.DRIVER,
             )
 
     async def run(self, *, discover=False, strict=False):

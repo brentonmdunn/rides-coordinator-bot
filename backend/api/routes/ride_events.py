@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from api.auth import require_ride_coordinator
 from ridebot.services.ride_events_service import RideEventsService
-from shared.core.enums import AskRidesMessageType
+from shared.core.enums import AnnouncementKind, AskRidesMessageType
 from shared.utils.datetimes import to_iso_utc
 
 router = APIRouter(
@@ -33,7 +33,7 @@ class AnnouncementOut(BaseModel):
     channel_id: str
     signup_emojis: list[str]
     last_reconciled_at: str | None
-    kind: str = "rider"
+    kind: str = AnnouncementKind.RIDER
     deleted_at: str | None = None
     sync_error: str | None = None
 
