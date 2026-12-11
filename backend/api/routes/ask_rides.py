@@ -4,7 +4,6 @@ import asyncio
 import json
 import logging
 from datetime import date, timedelta
-from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -14,7 +13,7 @@ from api.auth import require_admin, require_ride_coordinator
 from api.constants import ASK_RIDES_DEFAULT_COUNT, ASK_RIDES_DEFAULT_OFFSET, SSE_HEARTBEAT_INTERVAL
 from api.dependencies import require_ready_bot
 from ridebot.core import messages_broadcaster
-from ridebot.jobs.ask_rides import get_ask_rides_status, run_ask_rides_manual
+from ridebot.jobs.ask_rides import AskRidesSendScope, get_ask_rides_status, run_ask_rides_manual
 from ridebot.services.ask_rides_messages_service import AskRidesMessagesService
 from ridebot.services.ask_rides_schedule_service import AskRidesScheduleService, EffectiveSchedule
 from ridebot.services.fellowship_season_service import FellowshipSeasonService
@@ -75,8 +74,8 @@ class PauseRequest(BaseModel):
 class SendNowRequest(BaseModel):
     """Request body for manually triggering ask rides messages."""
 
-    scope: Literal["fellowship", "sunday", "both"] = Field(
-        default="both",
+    scope: AskRidesSendScope = Field(
+        default=AskRidesSendScope.BOTH,
         description=(
             "Which messages to send: 'fellowship' (Wed or Fri, whichever season is active), "
             "'sunday' (Sunday service + class), or 'both'."
@@ -105,7 +104,7 @@ async def send_now(request: SendNowRequest | None = None):
     scheduled send was missed (e.g. due to a service crash).
     """
     bot = require_ready_bot()
-    scope = request.scope if request else "both"
+    scope = request.scope if request else AskRidesSendScope.BOTH
     force_class = request.force_class if request else False
 
     try:
@@ -295,7 +294,7 @@ async def get_fellowship_season() -> dict:
 class SetSeasonRequest(BaseModel):
     """Request body for setting the fellowship season."""
 
-    season: Literal["friday", "wednesday"]
+    season: FellowshipSeason
 
 
 @router.post(
@@ -307,12 +306,12 @@ class SetSeasonRequest(BaseModel):
 async def set_fellowship_season(request: SetSeasonRequest) -> dict:
     """Persist season to global settings and sync feature flags."""
     try:
-        await FellowshipSeasonService.set_season(FellowshipSeason(request.season))
+        await FellowshipSeasonService.set_season(request.season)
     except Exception as e:
         logger.exception("Error setting fellowship season")
         raise HTTPException(status_code=500, detail=f"Failed to set season: {e!s}") from e
 
-    return {"season": request.season}
+    return {"season": request.season.value}
 
 
 class ForceSundayClassRequest(BaseModel):

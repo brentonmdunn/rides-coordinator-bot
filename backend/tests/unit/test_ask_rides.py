@@ -6,6 +6,7 @@ import pytest
 
 from ridebot.jobs.ask_rides import (
     WILDCARD_DATES,
+    AskRidesSendScope,
     _ask_rides_template,
     _is_wildcard_date,
     build_ask_rides_message,
@@ -535,7 +536,7 @@ class TestRunAskRidesManualForceClass:
             yield
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("scope", ["sunday", "both"])
+    @pytest.mark.parametrize("scope", [AskRidesSendScope.SUNDAY, AskRidesSendScope.BOTH])
     async def test_forwards_force_class(self, scope):
         await run_ask_rides_manual(MagicMock(), scope, force_class=True)
         assert self.mock_header.call_args.kwargs["force_class"] is True
@@ -543,6 +544,6 @@ class TestRunAskRidesManualForceClass:
 
     @pytest.mark.asyncio
     async def test_ignores_force_class_for_fellowship_only(self):
-        await run_ask_rides_manual(MagicMock(), "fellowship", force_class=True)
+        await run_ask_rides_manual(MagicMock(), AskRidesSendScope.FELLOWSHIP, force_class=True)
         assert self.mock_header.call_args.kwargs["force_class"] is False
         self.mock_sunday.assert_not_awaited()
