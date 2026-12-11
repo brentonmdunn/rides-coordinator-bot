@@ -16,6 +16,7 @@ import { Input } from '../ui/input'
 import { Checkbox } from '../ui/checkbox'
 import { SectionCard } from '../shared'
 import { TableSkeleton } from '../LoadingSkeleton'
+import { PhoneStatus } from '../../types'
 import type { PickupInfoOptions, PickupInfoPerson } from '../../types'
 
 interface PickupInfoTableProps {
@@ -75,8 +76,8 @@ function needsFix(person: PickupInfoPerson, options: PickupInfoOptions | undefin
 
 /** Row highlight tied to the phone status: destructive for invalid, warning for missing. */
 function rowHighlightClass(person: PickupInfoPerson): string {
-    if (person.phone_status === 'invalid') return 'bg-destructive/10'
-    if (person.phone_status === 'missing') return 'bg-warning/10'
+    if (person.phone_status === PhoneStatus.Invalid) return 'bg-destructive/10'
+    if (person.phone_status === PhoneStatus.Missing) return 'bg-warning/10'
     return ''
 }
 
@@ -287,12 +288,12 @@ export function PickupInfoTable({
                                                     Needs fix
                                                 </span>
                                             )}
-                                            {person.phone_status === 'invalid' && (
+                                            {person.phone_status === PhoneStatus.Invalid && (
                                                 <span className="inline-flex items-center rounded-full border border-destructive/30 bg-destructive/10 px-1.5 py-0.5 text-xs font-medium text-destructive-text">
                                                     Invalid phone
                                                 </span>
                                             )}
-                                            {person.phone_status === 'missing' && (
+                                            {person.phone_status === PhoneStatus.Missing && (
                                                 <span className="inline-flex items-center rounded-full border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-xs font-medium text-warning-text">
                                                     No phone
                                                 </span>

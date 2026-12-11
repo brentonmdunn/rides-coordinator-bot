@@ -7,11 +7,18 @@ Accepted input formats (NANP, 10 digits, area code and exchange can't start with
 """
 
 import re
-from typing import Literal
+from enum import StrEnum
 
 from ridebot.utils.constants import MAX_PHONE_INPUT_LENGTH
 
-PhoneStatus = Literal["ok", "invalid", "missing"]
+
+class PhoneStatus(StrEnum):
+    """Validation status of a stored pickup phone number."""
+
+    OK = "ok"
+    INVALID = "invalid"
+    MISSING = "missing"
+
 
 _PHONE_RE = re.compile(r"^(?:\+?1[\s.-]?)?\(?([2-9]\d{2})\)?[\s.-]?([2-9]\d{2})[\s.-]?(\d{4})$")
 
@@ -40,8 +47,8 @@ def format_phone(stored: str | None) -> str | None:
     """
     Format a stored phone value for display.
 
-    A 10-digit stored value becomes `(858) 555-1234`. Any other non-blank value is
-    returned stripped, as-is. None or blank input returns None.
+    A valid number becomes `(858) 555-1234`. Invalid numbers are returned as
+    entered, with surrounding whitespace removed. None or blank input returns None.
     """
     if stored is None:
         return None
@@ -50,22 +57,17 @@ def format_phone(stored: str | None) -> str | None:
     if not stripped:
         return None
 
-    if len(stripped) == 10 and stripped.isdigit():
-        return f"({stripped[:3]}) {stripped[3:6]}-{stripped[6:]}"
+    digits = normalize_phone(stripped)
+    if digits is not None:
+        return f"({digits[:3]}) {digits[3:6]}-{digits[6:]}"
 
     return stripped
 
 
 def phone_status(stored: str | None) -> PhoneStatus:
     """Classify a stored phone value as missing, ok, or invalid."""
-    if stored is None:
-        return "missing"
-
-    stripped = stored.strip()
-    if not stripped:
-        return "missing"
-
-    if len(stripped) == 10 and stripped.isdigit():
-        return "ok"
-
-    return "invalid"
+    if stored is None or not stored.strip():
+        return PhoneStatus.MISSING
+    if normalize_phone(stored) is None:
+        return PhoneStatus.INVALID
+    return PhoneStatus.OK

@@ -16,7 +16,7 @@ from ridebot.utils.constants import (
 )
 from ridebot.utils.custom_exceptions import PickupInfoConflictError, PickupInfoValidationError
 from ridebot.utils.feature_flags import is_flag_enabled
-from ridebot.utils.phone import format_phone, phone_status
+from ridebot.utils.phone import PhoneStatus, format_phone, phone_status
 from shared.core.bots import get_spec
 from shared.core.enums import (
     BotName,
@@ -97,7 +97,7 @@ def _coordinator_message(interaction: discord.Interaction, person: Person, creat
 
     # Discord accepts invalid numbers as typed, so flag them here for coordinators
     # to fix rather than silently losing the rider's contact info.
-    if phone_status(person.phone) == "invalid":
+    if phone_status(person.phone) == PhoneStatus.INVALID:
         message = (
             f"{message}\n"
             f"⚠️ Phone looks invalid: `{person.phone}` — fix it on the Pickup Info "
