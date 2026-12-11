@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ridebot.utils.phone import format_phone, normalize_phone, phone_status
+from ridebot.utils.phone import PhoneStatus, format_phone, normalize_phone, phone_status
 
 VALID_INPUTS: tuple[str, ...] = (
     "8585551234",
@@ -60,8 +60,9 @@ def test_normalize_phone_too_long_returns_none() -> None:
 # --- format_phone -------------------------------------------------------------
 
 
-def test_format_phone_ten_digits_formats() -> None:
-    assert format_phone("8585551234") == "(858) 555-1234"
+@pytest.mark.parametrize("stored", VALID_INPUTS)
+def test_format_phone_formats_valid_numbers(stored: str) -> None:
+    assert format_phone(stored) == "(858) 555-1234"
 
 
 def test_format_phone_none_returns_none() -> None:
@@ -84,17 +85,24 @@ def test_format_phone_wrong_length_digits_returned_as_is() -> None:
 
 
 def test_phone_status_none_is_missing() -> None:
-    assert phone_status(None) == "missing"
+    assert phone_status(None) is PhoneStatus.MISSING
 
 
 def test_phone_status_blank_is_missing() -> None:
-    assert phone_status("   ") == "missing"
+    assert phone_status("   ") is PhoneStatus.MISSING
 
 
-def test_phone_status_ten_digits_is_ok() -> None:
-    assert phone_status("8585551234") == "ok"
+@pytest.mark.parametrize("stored", VALID_INPUTS)
+def test_phone_status_valid_number_is_ok(stored: str) -> None:
+    assert phone_status(stored) is PhoneStatus.OK
 
 
 def test_phone_status_anything_else_is_invalid() -> None:
-    assert phone_status("call me maybe") == "invalid"
-    assert phone_status("12345") == "invalid"
+    assert phone_status("call me maybe") is PhoneStatus.INVALID
+    assert phone_status("12345") is PhoneStatus.INVALID
+
+
+@pytest.mark.parametrize("stored", ["0585551234", "8581551234"])
+def test_invalid_ten_digit_number_is_flagged_and_preserved(stored: str) -> None:
+    assert phone_status(stored) is PhoneStatus.INVALID
+    assert format_phone(stored) == stored
