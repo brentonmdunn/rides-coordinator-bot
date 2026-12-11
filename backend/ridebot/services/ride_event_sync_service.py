@@ -91,10 +91,10 @@ class RideEventSyncService:
                 observed_at=observed_at,
                 track_changes=windows is not None,
             )
-            if changes and notice_lines is not None:
+            if changes and windows is not None and notice_lines is not None:
                 day = {4: DaysOfWeek.FRIDAY, 6: DaysOfWeek.SUNDAY}.get(changes.event_date.weekday())
-                window = windows.get(day)
-                if window and _overlaps_late_window(
+                window = windows.get(day) if day is not None else None
+                if day is not None and window and _overlaps_late_window(
                     changes.event_date, window, changes.baseline_at, observed_at
                 ):
                     notice_lines.append(

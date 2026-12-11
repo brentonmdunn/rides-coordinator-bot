@@ -172,6 +172,8 @@ class RideEventsService:
             if before == after:
                 return None
             event = await session.get(RideEvent, announcement.event_id)
+            if event is None:
+                raise ValueError("Ride event not found")
             return ReactionChanges(
                 event.event_date, baseline_at.replace(tzinfo=UTC), after - before, before - after
             )
