@@ -77,7 +77,7 @@ class RideEventsService:
         kind: AnnouncementKind | str = AnnouncementKind.RIDER,
     ) -> None:
         """Associate a Discord message with an already-persisted event."""
-        if kind not in set(AnnouncementKind):
+        if kind not in AnnouncementKind:
             raise ValueError("Announcement kind must be rider or driver")
         async with AsyncSessionLocal() as session, session.begin():
             if await session.get(RideEvent, event_id) is None:
@@ -323,7 +323,7 @@ class RideEventsService:
         active=True,
     ):
         """Create/update a participant without requiring a Discord account or reaction."""
-        if not name.strip() or return_preference not in set(ReturnPreference):
+        if not name.strip() or return_preference not in ReturnPreference:
             raise ValueError("A name and valid return preference are required")
         key = (
             f"discord:{discord_user_id}"
@@ -391,9 +391,8 @@ class RideEventsService:
                 for r in await RideEventsRepository.source_choices(session, event.id)
             }
         excluded = set()
-        if event.message_type == AskRidesMessageType.SUNDAY_SERVICE and not (
-            option and "dropoff" in str(option).lower()
-        ):
+        is_dropoff = option is not None and "dropoff" in str(option).lower()
+        if event.message_type == AskRidesMessageType.SUNDAY_SERVICE and not is_dropoff:
             async with AsyncSessionLocal() as session:
                 class_events = await RideEventsRepository.list_events(
                     session,
@@ -421,7 +420,7 @@ class RideEventsService:
                 and row.return_preference != ReturnPreference.LUNCH
             ):
                 continue
-            if (option is None or "dropoff" not in str(option).lower()) and not row.pickup:
+            if not is_dropoff and not row.pickup:
                 continue
             person = roster.get(row.discord_user_id)
             name = person.name if person else row.name
