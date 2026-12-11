@@ -66,7 +66,9 @@ class ReactionService:
     @alru_cache(ttl=0, ignore_self=True, namespace=CacheNamespace.ASK_DRIVERS_MESSAGE_ID)
     async def find_driver_message(self, event, channel_id=ChannelIds.SERVING__DRIVER_CHAT_WOOOOO):
         """Resolve a current-cycle driver source mapping."""
-        return await RideEventsService.current_message(event, channel_id, kind=AnnouncementKind.DRIVER)
+        return await RideEventsService.current_message(
+            event, channel_id, kind=AnnouncementKind.DRIVER
+        )
 
     async def _find_all_driver_messages(self, channel_id=ChannelIds.SERVING__DRIVER_CHAT_WOOOOO):
         """Read driver mappings without Discord history scans."""

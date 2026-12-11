@@ -197,7 +197,14 @@ class RideEventsRepository:
         return result.all()
 
     @staticmethod
-    async def current_announcement(session, message_type, channel_id, cycle_start, *, kind: AnnouncementKind | str = AnnouncementKind.RIDER):
+    async def current_announcement(
+        session,
+        message_type,
+        channel_id,
+        cycle_start,
+        *,
+        kind: AnnouncementKind | str = AnnouncementKind.RIDER,
+    ):
         """Select an explicitly dated event for the current cycle, scoped to its channel."""
         from datetime import timedelta
 
@@ -274,7 +281,9 @@ class RideEventsRepository:
         return row
 
     @staticmethod
-    async def source_choices(session, event_id, kind: AnnouncementKind | str = AnnouncementKind.RIDER):
+    async def source_choices(
+        session, event_id, kind: AnnouncementKind | str = AnnouncementKind.RIDER
+    ):
         """Read all current selections for one event/interface role."""
         return list(
             (
