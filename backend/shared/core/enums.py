@@ -294,3 +294,11 @@ class ReturnPreference(StrEnum):
     CUSTOM = "custom"
     UNKNOWN = "unknown"
     NONE = "none"
+
+
+class RideRequestSource(StrEnum):
+    """How a rider request was recorded."""
+
+    MANUAL = "manual"
+    DISCORD = "discord"
+    NON_DISCORD = "non_discord"

@@ -5,7 +5,7 @@ import type React from 'react'
 import { getAutomaticDay } from '../lib/utils'
 import { useConsumeSearchParam } from '../hooks/useConsumeSearchParam'
 import { apiFetch, ApiError } from '../lib/api'
-import { QUERY_STALE_1_MIN } from '../lib/constants'
+import { QUERY_STALE_1_MIN, REACTION_REFETCH_INTERVAL_MS } from '../lib/constants'
 import { Button } from './ui/button'
 import { InfoToggleButton, InfoPanel } from './InfoHelp'
 import ErrorMessage from "./ErrorMessage"
@@ -85,7 +85,7 @@ function ReactionDetails() {
             }
         },
         staleTime: QUERY_STALE_1_MIN,
-        refetchInterval: 60_000,
+        refetchInterval: REACTION_REFETCH_INTERVAL_MS,
     })
 
     const error = queryError ? (queryError instanceof Error ? queryError.message : 'Unknown error') : ''
