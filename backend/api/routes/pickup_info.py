@@ -6,7 +6,7 @@ location). All endpoints require the ride coordinator role.
 """
 
 import logging
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -18,7 +18,7 @@ from ridebot.utils.custom_exceptions import (
     PickupInfoNotFoundError,
     PickupInfoValidationError,
 )
-from ridebot.utils.phone import format_phone, phone_status
+from ridebot.utils.phone import PhoneStatus, format_phone, phone_status
 from shared.utils.datetimes import to_iso_utc
 
 logger = logging.getLogger(__name__)
@@ -43,7 +43,7 @@ class PersonOut(BaseModel):
     location: str | None
     phone: str | None
     phone_display: str | None
-    phone_status: Literal["ok", "invalid", "missing"]
+    phone_status: PhoneStatus
     updated_at: str | None
 
     @classmethod
