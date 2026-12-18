@@ -16,25 +16,23 @@ import { RefreshIconButton, SectionCard } from './shared'
 import RideEventFreshness from './RideEventFreshness'
 
 
-type MessageType = 'friday' | 'sunday' | 'sunday_class'
-
 interface MessageTypeOption {
-    value: MessageType
+    value: string
     label: string
     icon: React.ReactNode
 }
 
-const MESSAGE_TYPES: MessageTypeOption[] = [
+const MESSAGE_TYPES = [
     { value: 'friday', label: 'Friday Fellowship', icon: <Sparkles className="h-4 w-4" /> },
     { value: 'sunday', label: 'Sunday Service', icon: <Church className="h-4 w-4" /> },
     { value: 'sunday_class', label: 'Sunday Class', icon: <BookOpen className="h-4 w-4" /> },
-]
+] as const satisfies readonly MessageTypeOption[]
 
-const VALID_MESSAGE_TYPES: readonly MessageType[] = ['friday', 'sunday', 'sunday_class']
+type MessageType = typeof MESSAGE_TYPES[number]['value']
 
 /** Type guard for the `overview` deep-link search param (see NOTES.pickups-summary-contract.md). */
 function isMessageType(value: string | null): value is MessageType {
-    return value !== null && VALID_MESSAGE_TYPES.includes(value as MessageType)
+    return value !== null && MESSAGE_TYPES.some((option) => option.value === value)
 }
 
 /** Human-readable labels for ride-reaction emojis, shown in the overview. */
