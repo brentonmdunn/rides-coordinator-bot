@@ -62,6 +62,17 @@ async def test_current_message_is_scoped_to_channel_and_explicit_event_type(stor
 
 
 @pytest.mark.asyncio
+async def test_current_event_and_message_accept_case_insensitive_job_names(store):
+    ride = await register()
+
+    resolved = await events.RideEventsService.resolve_event(day="SuNdAy", channel_id=789)
+
+    assert resolved is not None
+    assert resolved.id == ride.id
+    assert await events.RideEventsService.current_message("SuNdAy", 789) == 456
+
+
+@pytest.mark.asyncio
 async def test_driver_sources_are_separate_from_riders(store):
     ride = await register()
     await events.RideEventsService.bind_announcement(

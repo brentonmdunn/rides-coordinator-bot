@@ -242,7 +242,7 @@ class RideReactionLogService:
                     event.emoji,
                 )
                 latest.setdefault(key, event)
-            events = [event for event in latest.values() if event.action == "add"]
+            events = [event for event in latest.values() if event.action == ReactionAction.ADD]
         # Filter after identity matching and state reduction so date filters
         # cannot hide an alias or a later removal of the same reaction.
         events = [

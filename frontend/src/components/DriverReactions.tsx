@@ -7,7 +7,7 @@ import { InfoToggleButton, InfoPanel } from './InfoHelp'
 import { SegmentedControl } from './ui/segmented-control'
 import ErrorMessage from "./ErrorMessage"
 import { ListSkeleton } from './LoadingSkeleton'
-import { QUERY_STALE_1_MIN } from '../lib/constants'
+import { QUERY_STALE_1_MIN, REACTION_REFETCH_INTERVAL_MS } from '../lib/constants'
 
 import { CopyPill } from './CopyPill'
 import { RefreshIconButton, SectionCard } from './shared'
@@ -41,7 +41,7 @@ function DriverReactions() {
             return response.json()
         },
         staleTime: QUERY_STALE_1_MIN,
-        refetchInterval: 60_000,
+        refetchInterval: REACTION_REFETCH_INTERVAL_MS,
     })
 
     const errorMessage = error instanceof Error ? error.message : error ? 'Unknown error' : ''

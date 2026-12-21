@@ -6,8 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from api.auth import require_ride_coordinator
+from api.constants import MAX_RIDE_EVENT_RANGE_DAYS
 from ridebot.services.ride_events_service import RideEventsService
-from shared.core.enums import AskRidesMessageType
+from shared.core.enums import AnnouncementKind, AskRidesMessageType
 from shared.utils.datetimes import to_iso_utc
 
 router = APIRouter(
@@ -33,7 +34,7 @@ class AnnouncementOut(BaseModel):
     channel_id: str
     signup_emojis: list[str]
     last_reconciled_at: str | None
-    kind: str = "rider"
+    kind: str = AnnouncementKind.RIDER
     deleted_at: str | None = None
     sync_error: str | None = None
 
@@ -72,9 +73,13 @@ async def list_events(
     date_to: date,
     guild_id: str | None = Query(default=None, pattern=r"^[0-9]+$"),
 ):
-    """List dated events within a range of at most 93 days."""
-    if not 0 <= (date_to - date_from).days <= 93:
-        raise HTTPException(status_code=422, detail="Date range must span 0 to 93 days")
+    """List dated events within the allowed query range."""
+    range_days = (date_to - date_from).days
+    if not 0 <= range_days <= MAX_RIDE_EVENT_RANGE_DAYS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Date range must span 0 to {MAX_RIDE_EVENT_RANGE_DAYS} days",
+        )
     events = await RideEventsService.list_events(
         date_from=date_from, date_to=date_to, guild_id=guild_id
     )

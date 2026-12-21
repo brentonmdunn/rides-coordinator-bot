@@ -6,7 +6,7 @@ Scheduled jobs for asking for rides.
 
 import logging
 from datetime import date, datetime, timedelta
-from typing import Literal
+from enum import StrEnum
 
 import discord
 from discord.ext.commands import Bot
@@ -599,10 +599,18 @@ async def _run_ask_rides_sunday_group(
     await run_ask_drivers_sun(bot, drivers_channel_id)
 
 
+class AskRidesSendScope(StrEnum):
+    """Message groups a coordinator can send manually."""
+
+    FELLOWSHIP = "fellowship"
+    SUNDAY = "sunday"
+    BOTH = "both"
+
+
 @log_job
 async def run_ask_rides_manual(
     bot: Bot,
-    scope: Literal["fellowship", "sunday", "both"] = "both",
+    scope: AskRidesSendScope = AskRidesSendScope.BOTH,
     rides_channel_id=ChannelIds.REFERENCES__RIDES_ANNOUNCEMENTS,
     drivers_channel_id=ChannelIds.SERVING__DRIVER_CHAT_WOOOOO,
     force_class: bool = False,
@@ -616,12 +624,12 @@ async def run_ask_rides_manual(
     Sunday class message even when no class is on the calendar; it only matters
     when the scope includes Sunday.
     """
-    sends_sunday = scope in ("sunday", "both")
+    sends_sunday = scope in (AskRidesSendScope.SUNDAY, AskRidesSendScope.BOTH)
     force_class = force_class and sends_sunday
 
     await run_ask_rides_header(bot, rides_channel_id, force_class=force_class)
 
-    if scope in ("fellowship", "both"):
+    if scope in (AskRidesSendScope.FELLOWSHIP, AskRidesSendScope.BOTH):
         await _run_ask_rides_fellowship_group(bot, rides_channel_id, drivers_channel_id)
     if sends_sunday:
         await _run_ask_rides_sunday_group(

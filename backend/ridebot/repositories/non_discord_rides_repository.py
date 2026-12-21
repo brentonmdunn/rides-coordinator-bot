@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ridebot.repositories.ride_events_repository import RideEventsRepository
 from ridebot.utils.constants import GUILD_ID
-from shared.core.enums import AskRidesMessageType, Emoji
+from shared.core.enums import AskRidesMessageType, Emoji, ReturnPreference, RideRequestSource
 from shared.core.models import NonDiscordRides, RideRequest
 
 
@@ -83,14 +83,21 @@ class NonDiscordRidesRepository:
         row = next((r for r in requests if r.identity_key == key), None)
         if row is None:
             row = RideRequest(
-                event_id=event.id, identity_key=key, source="non_discord", discord_user_id=None
+                event_id=event.id,
+                identity_key=key,
+                source=RideRequestSource.NON_DISCORD,
+                discord_user_id=None,
             )
             session.add(row)
         row.name, row.location, row.active, row.pickup = ride.name, ride.location, active, True
         row.return_preference = (
-            "lunch"
+            ReturnPreference.LUNCH
             if ride.emoji == Emoji.LUNCH
-            else ("home" if ride.emoji in {Emoji.NO_LUNCH, Emoji.FRIDAY_FELLOWSHIP} else "unknown")
+            else (
+                ReturnPreference.HOME
+                if ride.emoji in {Emoji.NO_LUNCH, Emoji.FRIDAY_FELLOWSHIP}
+                else ReturnPreference.UNKNOWN
+            )
         )
         row.needs_review = ride.emoji == Emoji.SOMETHING_ELSE
         row.updated_at = datetime.now(UTC).replace(tzinfo=None)

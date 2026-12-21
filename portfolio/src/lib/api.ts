@@ -513,8 +513,16 @@ function getMockData(endpoint: string): unknown {
     }
 
     // GET /api/check-pickups/driver-reactions/:day
-    if (path.startsWith('/api/check-pickups/driver-reactions/')) {
-        const day = path.split('/api/check-pickups/driver-reactions/')[1] as 'friday' | 'sunday'
+    const driverReactionsPrefix = '/api/check-pickups/driver-reactions/'
+    if (path.startsWith(driverReactionsPrefix)) {
+        const day = path.slice(driverReactionsPrefix.length).toLowerCase()
+        if (day !== 'friday' && day !== 'sunday') {
+            return new Response(JSON.stringify({ detail: 'Invalid day' }), {
+                status: 400,
+                headers: { 'Content-Type': 'application/json' },
+            })
+        }
+
         return getDriverReactions(day)
     }
 
@@ -766,6 +774,9 @@ export async function apiFetch(endpoint: string, options?: RequestInit): Promise
     }
 
     const data = getMockData(endpoint)
+    if (data instanceof Response) {
+        return data
+    }
     return new Response(JSON.stringify(data), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },

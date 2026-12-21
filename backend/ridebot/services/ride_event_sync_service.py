@@ -14,7 +14,13 @@ from ridebot.services.late_reaction_windows_service import LateReactionWindowsSe
 from ridebot.services.ride_events_service import ReactionChoice, RideEventsService
 from ridebot.utils.ask_rides_defaults import DEFAULT_TEMPLATES
 from ridebot.utils.time_helpers import LA_TZ, days_of_week_to_number, get_current_cycle_start
-from shared.core.enums import AskRidesMessageType, ChannelIds, DaysOfWeek, FeatureFlagNames
+from shared.core.enums import (
+    AnnouncementKind,
+    AskRidesMessageType,
+    ChannelIds,
+    DaysOfWeek,
+    FeatureFlagNames,
+)
 from shared.utils.channels import resolve_channel_id
 from shared.utils.checks import feature_flag_enabled
 
@@ -224,7 +230,7 @@ class RideEventSyncService:
                 channel_id=str(channel.id),
                 message_id=str(message.id),
                 signup_emojis=emojis,
-                kind="driver",
+                kind=AnnouncementKind.DRIVER,
             )
 
     @feature_flag_enabled(FeatureFlagNames.LATE_RIDES_REACT, enable_logs=False)

@@ -6,9 +6,20 @@ from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 from ridebot.repositories.ride_events_repository import RideEventsRepository
+from ridebot.utils.constants import RIDE_EVENT_STALE_AFTER
 from ridebot.utils.time_helpers import get_current_cycle_start
+from shared.core import enums
 from shared.core.database import AsyncSessionLocal
-from shared.core.enums import AskRidesMessage, AskRidesMessageType, ChannelIds, Emoji, RideOption
+from shared.core.enums import (
+    AnnouncementKind,
+    AskRidesMessage,
+    AskRidesMessageType,
+    ChannelIds,
+    Emoji,
+    ReturnPreference,
+    RideOption,
+    RideRequestSource,
+)
 from shared.core.models import (
     RideAnnouncement,
     RideEvent,
@@ -16,17 +27,26 @@ from shared.core.models import (
 )
 from shared.utils.datetimes import to_iso_utc
 
-ASK_TO_TYPE: dict[str, AskRidesMessageType] = {
+_LEGACY_MESSAGE_TYPES: dict[str, AskRidesMessageType] = {
     AskRidesMessage.FRIDAY_FELLOWSHIP: AskRidesMessageType.FRIDAY_FELLOWSHIP,
     AskRidesMessage.SUNDAY_SERVICE: AskRidesMessageType.SUNDAY_SERVICE,
     AskRidesMessage.SUNDAY_CLASS: AskRidesMessageType.SUNDAY_CLASS,
 }
-DAY_TO_TYPE = {
-    "friday": AskRidesMessageType.FRIDAY_FELLOWSHIP,
-    "sunday": AskRidesMessageType.SUNDAY_SERVICE,
-    "sunday_class": AskRidesMessageType.SUNDAY_CLASS,
-    "wednesday": AskRidesMessageType.WEDNESDAY_FELLOWSHIP,
+_JOB_MESSAGE_TYPES: dict[str, AskRidesMessageType] = {
+    enums.JobName.FRIDAY: AskRidesMessageType.FRIDAY_FELLOWSHIP,
+    enums.JobName.SUNDAY: AskRidesMessageType.SUNDAY_SERVICE,
+    enums.JobName.SUNDAY_CLASS: AskRidesMessageType.SUNDAY_CLASS,
+    enums.JobName.WEDNESDAY: AskRidesMessageType.WEDNESDAY_FELLOWSHIP,
 }
+
+
+def _message_type_for_selector(day: object) -> AskRidesMessageType | None:
+    """Accept legacy display names and case-insensitive job names."""
+    selector = str(day)
+    legacy_type = _LEGACY_MESSAGE_TYPES.get(selector)
+    if legacy_type is not None:
+        return legacy_type
+    return _JOB_MESSAGE_TYPES.get(selector.lower())
 
 
 @dataclass(frozen=True)
@@ -76,10 +96,10 @@ class RideEventsService:
         channel_id: str,
         message_id: str,
         signup_emojis: list[str],
-        kind: str = "rider",
+        kind: AnnouncementKind | str = AnnouncementKind.RIDER,
     ) -> None:
         """Associate a Discord message with an already-persisted event."""
-        if kind not in {"rider", "driver"}:
+        if kind not in AnnouncementKind:
             raise ValueError("Announcement kind must be rider or driver")
         async with AsyncSessionLocal() as session, session.begin():
             if await session.get(RideEvent, event_id) is None:
@@ -225,7 +245,7 @@ class RideEventsService:
         message_id=None,
         channel_id=ChannelIds.REFERENCES__RIDES_ANNOUNCEMENTS,
         event_id=None,
-        kind="rider",
+        kind: AnnouncementKind | str = AnnouncementKind.RIDER,
     ):
         """Resolve explicit event IDs or legacy selectors entirely from the database."""
         async with AsyncSessionLocal() as session:
@@ -236,7 +256,7 @@ class RideEventsService:
                 if announcement is None or announcement.channel_id != str(channel_id):
                     return None
                 return await session.get(RideEvent, announcement.event_id)
-            message_type = ASK_TO_TYPE.get(str(day)) or DAY_TO_TYPE.get(str(day).lower())
+            message_type = _message_type_for_selector(day)
             if message_type is None:
                 raise ValueError(f"Unknown ride selector: {day}")
             from ridebot.utils.constants import GUILD_ID
@@ -246,9 +266,11 @@ class RideEventsService:
             )
 
     @staticmethod
-    async def current_message(day, channel_id, *, kind="rider"):
+    async def current_message(
+        day, channel_id, *, kind: AnnouncementKind | str = AnnouncementKind.RIDER
+    ):
         """Return a stored source ID for compatibility with existing selectors."""
-        message_type = ASK_TO_TYPE.get(str(day)) or DAY_TO_TYPE.get(str(day).lower())
+        message_type = _message_type_for_selector(day)
         if message_type is None:
             return None
         async with AsyncSessionLocal() as session:
@@ -291,7 +313,7 @@ class RideEventsService:
         }
 
     @staticmethod
-    async def breakdown(day, channel_id, *, kind="rider"):
+    async def breakdown(day, channel_id, *, kind: AnnouncementKind | str = AnnouncementKind.RIDER):
         """Return stored reaction breakdown and freshness without a gateway client."""
         event = await RideEventsService.resolve_event(day=day, channel_id=channel_id, kind=kind)
         if event is None:
@@ -340,19 +362,13 @@ class RideEventsService:
         details=None,
         discord_user_id=None,
         identity_key=None,
-        source="manual",
+        source: RideRequestSource | str = RideRequestSource.MANUAL,
         pickup=True,
-        return_preference="unknown",
+        return_preference: ReturnPreference | str = ReturnPreference.UNKNOWN,
         active=True,
     ):
         """Create/update a participant without requiring a Discord account or reaction."""
-        if not name.strip() or return_preference not in {
-            "home",
-            "lunch",
-            "custom",
-            "unknown",
-            "none",
-        }:
+        if not name.strip() or return_preference not in ReturnPreference:
             raise ValueError("A name and valid return preference are required")
         key = (
             f"discord:{discord_user_id}"
@@ -375,7 +391,7 @@ class RideEventsService:
                 session.add(row)
             row.name, row.location, row.details = name.strip(), location, details
             row.active, row.pickup, row.return_preference = active, pickup, return_preference
-            row.needs_review = return_preference == "custom" or bool(details)
+            row.needs_review = return_preference == ReturnPreference.CUSTOM or bool(details)
             row.updated_at = now
             await session.flush()
             return row
@@ -392,8 +408,8 @@ class RideEventsService:
             discord_user_id=str(discord_user_id),
             name=name,
             details=text.strip(),
-            source="discord",
-            return_preference="custom",
+            source=RideRequestSource.DISCORD,
+            return_preference=ReturnPreference.CUSTOM,
         )
 
     @staticmethod
@@ -420,9 +436,8 @@ class RideEventsService:
                 for r in await RideEventsRepository.source_choices(session, event.id)
             }
         excluded = set()
-        if event.message_type == AskRidesMessageType.SUNDAY_SERVICE and not (
-            option and "dropoff" in str(option).lower()
-        ):
+        is_dropoff = option is not None and "dropoff" in str(option).lower()
+        if event.message_type == AskRidesMessageType.SUNDAY_SERVICE and not is_dropoff:
             async with AsyncSessionLocal() as session:
                 class_events = await RideEventsRepository.list_events(
                     session,
@@ -440,11 +455,17 @@ class RideEventsService:
         for row in requests:
             if row.identity_key in excluded:
                 continue
-            if option == RideOption.SUNDAY_DROPOFF_BACK and row.return_preference != "home":
+            if (
+                option == RideOption.SUNDAY_DROPOFF_BACK
+                and row.return_preference != ReturnPreference.HOME
+            ):
                 continue
-            if option == RideOption.SUNDAY_DROPOFF_LUNCH and row.return_preference != "lunch":
+            if (
+                option == RideOption.SUNDAY_DROPOFF_LUNCH
+                and row.return_preference != ReturnPreference.LUNCH
+            ):
                 continue
-            if (option is None or "dropoff" not in str(option).lower()) and not row.pickup:
+            if not is_dropoff and not row.pickup:
                 continue
             person = roster.get(row.discord_user_id)
             name = person.name if person else row.name
@@ -497,7 +518,7 @@ def freshness(announcements):
         active
         and (
             timestamp is None
-            or datetime.now(UTC).replace(tzinfo=None) - timestamp > timedelta(minutes=15)
+            or datetime.now(UTC).replace(tzinfo=None) - timestamp > RIDE_EVENT_STALE_AFTER
         )
     )
     return {
@@ -537,29 +558,37 @@ async def _refresh_requests(session, event_id, timestamp):
                 event_id=event_id,
                 identity_key=key,
                 discord_user_id=user_id,
-                source="discord",
+                source=RideRequestSource.DISCORD,
                 details=None,
             )
             session.add(row)
         person = roster.get(user_id)
-        if row.source == "manual":
+        if row.source == RideRequestSource.MANUAL:
             continue
         row.name = person.name if person else rows[-1].display_name
         row.location = person.location if person else row.location
         emojis = {r.emoji for r in rows}
         row.active, row.pickup = True, bool(emojis - {str(Emoji.DRIVE_BACK)})
-        preferences = ({"lunch"} if str(Emoji.LUNCH) in emojis else set()) | (
-            {"home"} if emojis & {str(Emoji.NO_LUNCH), str(Emoji.FRIDAY_FELLOWSHIP)} else set()
-        )
+        preferences = set()
+        if str(Emoji.LUNCH) in emojis:
+            preferences.add(ReturnPreference.LUNCH)
+        if emojis & {str(Emoji.NO_LUNCH), str(Emoji.FRIDAY_FELLOWSHIP)}:
+            preferences.add(ReturnPreference.HOME)
+
         row.needs_review = bool(emojis - known) or len(preferences) > 1 or bool(row.details)
-        row.return_preference = (
-            next(iter(preferences))
-            if len(preferences) == 1 and not row.needs_review
-            else ("custom" if row.needs_review else "unknown")
-        )
+        if row.needs_review:
+            row.return_preference = ReturnPreference.CUSTOM
+        elif preferences:
+            row.return_preference = next(iter(preferences))
+        else:
+            row.return_preference = ReturnPreference.UNKNOWN
         row.updated_at = timestamp
     for row in existing.values():
-        if row.source == "discord" and row.discord_user_id and row.discord_user_id not in grouped:
+        if (
+            row.source == RideRequestSource.DISCORD
+            and row.discord_user_id
+            and row.discord_user_id not in grouped
+        ):
             row.active = bool(row.details)
             row.updated_at = timestamp
     await session.flush()

@@ -5,7 +5,7 @@ import type React from 'react'
 import { getAutomaticDay } from '../lib/utils'
 import { useConsumeSearchParam } from '../hooks/useConsumeSearchParam'
 import { apiFetch, ApiError } from '../lib/api'
-import { QUERY_STALE_1_MIN } from '../lib/constants'
+import { QUERY_STALE_1_MIN, REACTION_REFETCH_INTERVAL_MS } from '../lib/constants'
 import { Button } from './ui/button'
 import { InfoToggleButton, InfoPanel } from './InfoHelp'
 import ErrorMessage from "./ErrorMessage"
@@ -16,25 +16,23 @@ import { RefreshIconButton, SectionCard } from './shared'
 import RideEventFreshness from './RideEventFreshness'
 
 
-type MessageType = 'friday' | 'sunday' | 'sunday_class'
-
 interface MessageTypeOption {
-    value: MessageType
+    value: string
     label: string
     icon: React.ReactNode
 }
 
-const MESSAGE_TYPES: MessageTypeOption[] = [
+const MESSAGE_TYPES = [
     { value: 'friday', label: 'Friday Fellowship', icon: <Sparkles className="h-4 w-4" /> },
     { value: 'sunday', label: 'Sunday Service', icon: <Church className="h-4 w-4" /> },
     { value: 'sunday_class', label: 'Sunday Class', icon: <BookOpen className="h-4 w-4" /> },
-]
+] as const satisfies readonly MessageTypeOption[]
 
-const VALID_MESSAGE_TYPES: readonly MessageType[] = ['friday', 'sunday', 'sunday_class']
+type MessageType = typeof MESSAGE_TYPES[number]['value']
 
 /** Type guard for the `overview` deep-link search param (see NOTES.pickups-summary-contract.md). */
 function isMessageType(value: string | null): value is MessageType {
-    return value !== null && VALID_MESSAGE_TYPES.includes(value as MessageType)
+    return value !== null && MESSAGE_TYPES.some((option) => option.value === value)
 }
 
 /** Human-readable labels for ride-reaction emojis, shown in the overview. */
@@ -85,7 +83,7 @@ function ReactionDetails() {
             }
         },
         staleTime: QUERY_STALE_1_MIN,
-        refetchInterval: 60_000,
+        refetchInterval: REACTION_REFETCH_INTERVAL_MS,
     })
 
     const error = queryError ? (queryError instanceof Error ? queryError.message : 'Unknown error') : ''

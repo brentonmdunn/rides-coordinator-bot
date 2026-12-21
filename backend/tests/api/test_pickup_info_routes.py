@@ -79,14 +79,14 @@ class TestListPickupInfo:
         client = _build_client()
         with patch(
             f"{SERVICE}.list_people",
-            new=AsyncMock(return_value=[_person(phone="123")]),
+            new=AsyncMock(return_value=[_person(phone="0585551234")]),
         ):
             resp = client.get("/api/pickup-info")
 
         assert resp.status_code == 200
         body = resp.json()["people"][0]
-        assert body["phone"] == "123"
-        assert body["phone_display"] == "123"
+        assert body["phone"] == "0585551234"
+        assert body["phone_display"] == "0585551234"
         assert body["phone_status"] == "invalid"
 
     def test_missing_phone_status(self):

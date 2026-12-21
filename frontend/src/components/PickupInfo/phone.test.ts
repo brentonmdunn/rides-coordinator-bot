@@ -60,13 +60,20 @@ describe('phoneStatus', () => {
         expect(phoneStatus('')).toBe('missing')
     })
 
-    it('is ok for exactly 10 digits', () => {
+    it('is ok for valid numbers in accepted formats', () => {
         expect(phoneStatus('8585551234')).toBe('ok')
+        expect(phoneStatus('+1 858 555 1234')).toBe('ok')
     })
 
     it('is invalid for anything else', () => {
         expect(phoneStatus('not a phone number')).toBe('invalid')
         expect(phoneStatus('12345')).toBe('invalid')
+    })
+
+    it.each(['0585551234', '8581551234'])('flags and preserves invalid 10-digit numbers such as %s', (stored) => {
+        expect(isValidPhoneInput(stored)).toBe(false)
+        expect(phoneStatus(stored)).toBe('invalid')
+        expect(formatPhone(stored)).toBe(stored)
     })
 })
 
