@@ -64,4 +64,4 @@ RUN chmod +x /entrypoint.sh
 COPY doppler-entrypoint.sh /doppler-entrypoint.sh
 RUN chmod +x /doppler-entrypoint.sh
 ENTRYPOINT ["/doppler-entrypoint.sh"]
-CMD ["python", "-m", "uvicorn", "api.app:app", "--host", "0.0.0.0", "--port", "7999"]
+CMD ["python", "-m", "uvicorn", "api.app:app", "--host", "0.0.0.0", "--workers", "1", "--port", "7999"]

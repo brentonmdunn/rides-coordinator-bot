@@ -52,4 +52,4 @@ ENTRYPOINT ["/doppler-entrypoint.sh"]
 # Expose port
 EXPOSE 8000
 
-CMD ["python", "-m", "uvicorn", "api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "api.app:app", "--host", "0.0.0.0", "--workers", "1", "--port", "8000"]
