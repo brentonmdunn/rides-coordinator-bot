@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 def run_agent(user_message: str, history: list) -> tuple[str, list]:
+    """Import the agent only when a conversation needs it."""
     from agent.ridebot_agent import run_agent as invoke_agent
 
     return invoke_agent(user_message, history)

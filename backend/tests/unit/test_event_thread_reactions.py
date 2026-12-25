@@ -254,3 +254,18 @@ async def test_remove_skips_thread_service_when_event_threads_disabled():
     await cog._handle_reaction_remove(payload)
 
     thread_service.remove_reactor_from_thread.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_add_fetches_member_when_cache_disabled():
+    payload = _make_payload()
+    guild = MagicMock(spec=discord.Guild)
+    member = _make_member()
+    guild.get_member.return_value = None
+    guild.fetch_member.return_value = member
+    cog, _, thread_service = _make_cog(guild=guild, channel=MagicMock(spec=discord.TextChannel))
+
+    await cog._handle_reaction_add(payload)
+
+    guild.fetch_member.assert_awaited_once_with(payload.user_id)
+    thread_service.add_reactor_to_thread.assert_awaited_once_with(payload, guild, member)
