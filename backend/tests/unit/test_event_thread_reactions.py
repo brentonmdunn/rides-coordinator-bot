@@ -134,6 +134,7 @@ async def test_add_skips_when_member_not_found():
     payload = _make_payload()
     guild = MagicMock(spec=discord.Guild)
     guild.get_member.return_value = None
+    guild.fetch_member.return_value = None
     channel = MagicMock(spec=discord.TextChannel)
     cog, _, thread_service = _make_cog(guild=guild, channel=channel)
 
@@ -147,6 +148,7 @@ async def test_remove_skips_when_member_not_found():
     payload = _make_payload()
     guild = MagicMock(spec=discord.Guild)
     guild.get_member.return_value = None
+    guild.fetch_member.return_value = None
     channel = MagicMock(spec=discord.TextChannel)
     cog, _, thread_service = _make_cog(guild=guild, channel=channel)
 

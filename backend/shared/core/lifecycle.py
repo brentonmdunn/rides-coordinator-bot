@@ -116,10 +116,16 @@ _SendErrorFn = Callable[..., Awaitable[None]]
 
 def build_bot(spec: BotSpec) -> Bot:
     """Create a configured Bot instance using the intents from spec."""
+    intents = spec.intents()
+    stonesbot = spec.name == BotName.STONESBOT
     return commands.Bot(
         command_prefix="!",
-        intents=spec.intents(),
-        max_messages=100 if spec.name == BotName.STONESBOT else 1000,
+        intents=intents,
+        max_messages=100 if stonesbot else 1000,
+        member_cache_flags=discord.MemberCacheFlags.none()
+        if stonesbot
+        else discord.MemberCacheFlags.from_intents(intents),
+        chunk_guilds_at_startup=not stonesbot and intents.members,
     )
 
 

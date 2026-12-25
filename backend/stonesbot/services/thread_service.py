@@ -32,6 +32,18 @@ class ThreadService:
     """Manages the business logic for event threads."""
 
     @staticmethod
+    async def resolve_member(guild: discord.Guild, user_id: int) -> discord.Member | None:
+        """Resolve a reactor even when the guild member cache is disabled."""
+        member = guild.get_member(user_id)
+        if member is not None:
+            return member
+        try:
+            return await guild.fetch_member(user_id)
+        except discord.HTTPException:
+            logger.warning("Could not fetch guild member %s", user_id, exc_info=True)
+            return None
+
+    @staticmethod
     async def _get_thread_members(thread: discord.Thread) -> set[int]:
         """Get all member IDs in a thread."""
         try:
@@ -293,7 +305,7 @@ class ThreadService:
         if user_reactions > 0:
             return False
 
-        user = guild.get_member(payload.user_id)
+        user = await self.resolve_member(guild, payload.user_id)
         if not user or user.bot:
             logger.info(f"Ignoring bot reaction removal from {user.name if user else 'unknown'}")
             return False
