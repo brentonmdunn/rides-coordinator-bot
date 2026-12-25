@@ -116,7 +116,11 @@ _SendErrorFn = Callable[..., Awaitable[None]]
 
 def build_bot(spec: BotSpec) -> Bot:
     """Create a configured Bot instance using the intents from spec."""
-    return commands.Bot(command_prefix="!", intents=spec.intents())
+    return commands.Bot(
+        command_prefix="!",
+        intents=spec.intents(),
+        max_messages=100 if spec.name == BotName.STONESBOT else 1000,
+    )
 
 
 async def startup() -> None:
