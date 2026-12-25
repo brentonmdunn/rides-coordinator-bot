@@ -72,56 +72,64 @@ class CacheBackend(Protocol):
 
 
 class InMemoryBackend:
-    """OrderedDict-backed LRU cache — identical behaviour to the original."""
+    """OrderedDict-backed LRU cache with a global entry limit."""
 
     def __init__(self, maxsize: int = 1024) -> None:
         self._maxsize = maxsize
-        # namespace -> OrderedDict[key, (value, timestamp, ttl)]
-        self._stores: dict[str, OrderedDict] = {}
+        self._entries: OrderedDict[tuple[str, str], tuple[Any, float, float | None]] = OrderedDict()
+        self._next_cleanup = 0.0
 
-    def _ns(self, namespace: str) -> OrderedDict:
-        if namespace not in self._stores:
-            self._stores[namespace] = OrderedDict()
-        return self._stores[namespace]
+    def _purge_expired(self, now: float) -> None:
+        if now < self._next_cleanup:
+            return
+        self._next_cleanup = now + 60
+        expired = [
+            key
+            for key, (_, timestamp, ttl) in self._entries.items()
+            if ttl is not None and now - timestamp > ttl
+        ]
+        for key in expired:
+            del self._entries[key]
 
     async def get(self, namespace: str, key: str) -> tuple[bool, Any]:
         """Return (hit, value) for the given key, evicting expired entries."""
-        store = self._ns(namespace)
-        if key not in store:
+        now = time.monotonic()
+        self._purge_expired(now)
+        entry_key = (namespace, key)
+        if entry_key not in self._entries:
             return False, None
-        value, timestamp, cached_ttl = store[key]
-        if cached_ttl is not None and time.time() - timestamp > cached_ttl:
-            del store[key]
+        value, timestamp, ttl = self._entries[entry_key]
+        if ttl is not None and now - timestamp > ttl:
+            del self._entries[entry_key]
             return False, None
-        store.move_to_end(key)
+        self._entries.move_to_end(entry_key)
         return True, value
 
     async def set(self, namespace: str, key: str, value: Any, ttl: int | float | None) -> None:
-        """Store value under key in namespace, evicting LRU entries when full."""
-        store = self._ns(namespace)
-        store[key] = (value, time.time(), ttl)
-        store.move_to_end(key)
-        while len(store) > self._maxsize:
-            store.popitem(last=False)
+        """Store a value under the shared LRU budget."""
+        now = time.monotonic()
+        self._purge_expired(now)
+        entry_key = (namespace, key)
+        self._entries[entry_key] = (value, now, ttl)
+        self._entries.move_to_end(entry_key)
+        while len(self._entries) > max(0, self._maxsize):
+            self._entries.popitem(last=False)
 
     async def delete(self, namespace: str, key: str) -> None:
         """Remove key from the given namespace if it exists."""
-        store = self._ns(namespace)
-        store.pop(key, None)
+        self._entries.pop((namespace, key), None)
 
     async def clear_namespace(self, namespace: str) -> int:
         """Clear all entries in namespace and return the count removed."""
-        store = self._stores.get(namespace, OrderedDict())
-        count = len(store)
-        store.clear()
-        return count
+        keys = [key for key in self._entries if key[0] == namespace]
+        for key in keys:
+            del self._entries[key]
+        return len(keys)
 
     async def clear_all(self) -> int:
         """Clear every entry across all namespaces and return the total count removed."""
-        total = 0
-        for store in self._stores.values():
-            total += len(store)
-            store.clear()
+        total = len(self._entries)
+        self._entries.clear()
         return total
 
 
@@ -170,22 +178,23 @@ class RedisBackend:
 
     async def clear_namespace(self, namespace: str) -> int:
         """Delete all Redis keys matching the namespace prefix and return count."""
-        keys: list[bytes] = []
-        async for k in self._redis.scan_iter(match=self._ns_pattern(namespace)):
-            keys.append(k)
-        if keys:
-            await self._redis.delete(*keys)
-        return len(keys)
+        return await self._clear_pattern(self._ns_pattern(namespace))
 
     async def clear_all(self) -> int:
         """Delete all cache keys from Redis and return total count removed."""
-        pattern = f"{self._KEY_PREFIX}:*"
+        return await self._clear_pattern(f"{self._KEY_PREFIX}:*")
+
+    async def _clear_pattern(self, pattern: str) -> int:
         keys: list[bytes] = []
-        async for k in self._redis.scan_iter(match=pattern):
-            keys.append(k)
+        deleted = 0
+        async for key in self._redis.scan_iter(match=pattern):
+            keys.append(key)
+            if len(keys) >= 256:
+                deleted += await self._redis.delete(*keys)
+                keys.clear()
         if keys:
-            await self._redis.delete(*keys)
-        return len(keys)
+            deleted += await self._redis.delete(*keys)
+        return deleted
 
 
 # ---------------------------------------------------------------------------
