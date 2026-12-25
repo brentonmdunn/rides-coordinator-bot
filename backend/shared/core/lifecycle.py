@@ -250,15 +250,7 @@ def attach_event_handlers(bot: Bot, spec: BotSpec, send_error_fn: _SendErrorFn) 
         logger.info(f"✅ [{spec.name}] Logged in as {bot.user}!")
         logger.info(f"🛠️  [{spec.name}] Synced {len(await bot.tree.sync())} slash commands.")
         for guild in bot.guilds:
-            try:
-                members: list[discord.Member] = []
-                async for member in guild.fetch_members(limit=None):
-                    members.append(member)
-                logger.info(f"📥 [{spec.name}] Cached {len(members)} members in '{guild.name}'")
-            except Exception as e:
-                logger.warning(
-                    f"❌ [{spec.name}] Failed to fetch members for guild '{guild.name}': {e}"
-                )
+            logger.info("[%s] Guild '%s' has %s members", spec.name, guild.name, guild.member_count)
 
     @bot.event
     async def on_error(event: str, *args, **kwargs) -> None:
