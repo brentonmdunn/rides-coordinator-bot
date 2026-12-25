@@ -4,10 +4,10 @@ import json
 import logging
 import os
 import re
+from functools import cache
 
 import httpx
 import tenacity
-from langchain_google_genai import ChatGoogleGenerativeAI
 
 from ridebot.core.schemas import LLMOutputError, LLMOutputNominal
 from ridebot.utils.constants import (
@@ -50,12 +50,20 @@ def log_retry_attempt(retry_state):
     )
 
 
+@cache
+def _get_llm():
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
+    return ChatGoogleGenerativeAI(model=GEMINI_MODEL, temperature=0)
+
+
 class LLMService:
     """Service for handling Google Gemini interactions."""
 
-    def __init__(self):
-        """Initialize the LLMService."""
-        self.llm = ChatGoogleGenerativeAI(model=GEMINI_MODEL, temperature=0)
+    @property
+    def llm(self):
+        """Reuse the client once a grouping request needs it."""
+        return _get_llm()
 
     @tenacity.retry(
         stop=tenacity.stop_after_attempt(LLM_RETRY_ATTEMPTS),

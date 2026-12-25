@@ -8,13 +8,18 @@ from dataclasses import dataclass, field
 import discord
 from discord.ext import commands
 
-from agent.ridebot_agent import run_agent
 from shared.core.database import AsyncSessionLocal
 from shared.core.enums import ChannelIds, FeatureFlagNames, RoleIds
 from shared.repositories.feature_flags_repository import FeatureFlagsRepository
 from shared.utils.cache_backends import get_backend
 
 logger = logging.getLogger(__name__)
+
+
+def run_agent(user_message: str, history: list) -> tuple[str, list]:
+    from agent.ridebot_agent import run_agent as invoke_agent
+
+    return invoke_agent(user_message, history)
 
 _MENTION_RE = re.compile(r"<@!?\d+>")
 _THREAD_NAME_MAX = 100
