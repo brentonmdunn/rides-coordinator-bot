@@ -2,6 +2,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: redis
+    mem_limit: ${REDIS_MEMORY_LIMIT:-384m}
     command: ["redis-server", "--maxmemory", "${REDIS_MAXMEMORY:-128mb}", "--maxmemory-policy", "allkeys-lru"]
     restart: on-failure:5
     volumes:
@@ -15,6 +16,8 @@ services:
   ride-bot:
     image: brentonmdunn/ride-bot:latest
     container_name: ride-bot
+    # Set after measuring peak usage; 0 leaves the app uncapped.
+    mem_limit: ${RIDE_BOT_MEMORY_LIMIT:-0}
     pull_policy: always
     restart: on-failure:5
     env_file:
