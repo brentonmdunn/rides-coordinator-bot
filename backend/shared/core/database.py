@@ -10,6 +10,7 @@ import re
 import sys
 
 from sqlalchemy import select
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from shared.core.base import Base
@@ -20,11 +21,21 @@ logger = logging.getLogger(__name__)
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./db/bot.db")
 
+database_url = make_url(DATABASE_URL)
+pool_options = {}
+if (
+    database_url.get_backend_name() == "sqlite"
+    and database_url.database not in (None, "", ":memory:")
+    and database_url.query.get("mode") != "memory"
+):
+    pool_options = {"pool_size": 2, "max_overflow": 3}
+
 engine = create_async_engine(
     DATABASE_URL,
     echo=False,
     pool_pre_ping=True,
     pool_recycle=3600,
+    **pool_options,
 )
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
