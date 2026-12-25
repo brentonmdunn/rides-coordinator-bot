@@ -76,7 +76,7 @@ class EventThreadReactions(commands.Cog):
             )
             return  # Ensure it's a text channel
 
-        user = guild.get_member(payload.user_id)
+        user = await ThreadService.resolve_member(guild, payload.user_id)
         logger.debug(
             "_handle_reaction_add: user=%s bot=%s",
             getattr(user, "name", None),
@@ -84,7 +84,7 @@ class EventThreadReactions(commands.Cog):
         )
 
         if not user:
-            logger.debug("_handle_reaction_add: user not found in guild cache, skipping")
+            logger.debug("_handle_reaction_add: user not found, skipping")
             return
 
         if user.bot:
@@ -136,7 +136,7 @@ class EventThreadReactions(commands.Cog):
             )
             return
 
-        user = guild.get_member(payload.user_id)
+        user = await ThreadService.resolve_member(guild, payload.user_id)
         logger.debug(
             "_handle_reaction_remove: user=%s bot=%s",
             getattr(user, "name", None),
@@ -144,7 +144,7 @@ class EventThreadReactions(commands.Cog):
         )
 
         if not user:
-            logger.debug("_handle_reaction_remove: user not found in guild cache, skipping")
+            logger.debug("_handle_reaction_remove: user not found, skipping")
             return
 
         if user.bot:

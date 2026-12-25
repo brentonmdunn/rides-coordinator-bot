@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 import discord
 from discord.ext import commands
 
-from agent.ridebot_agent import run_agent
 from shared.core.database import AsyncSessionLocal
 from shared.core.enums import ChannelIds, FeatureFlagNames, RoleIds
 from shared.repositories.feature_flags_repository import FeatureFlagsRepository
@@ -16,11 +15,20 @@ from shared.utils.cache_backends import get_backend
 
 logger = logging.getLogger(__name__)
 
+
+def run_agent(user_message: str, history: list) -> tuple[str, list]:
+    """Import the agent only when a conversation needs it."""
+    from agent.ridebot_agent import run_agent as invoke_agent
+
+    return invoke_agent(user_message, history)
+
+
 _MENTION_RE = re.compile(r"<@!?\d+>")
 _THREAD_NAME_MAX = 100
 _DEBOUNCE_SECONDS = 2
 _HISTORY_NAMESPACE = "agent_history"
 _HISTORY_TTL = 60 * 60 * 24  # 24 hours
+_MAX_HISTORY_MESSAGES = 60
 _ALLOWED_CHANNEL_IDS: frozenset[int] = frozenset(
     {
         int(ChannelIds.BOT_STUFF__BOTS),
@@ -72,10 +80,22 @@ class Agent(commands.Cog):
 
     async def _load_history(self, thread_id: int) -> list:
         _, history = await get_backend().get(_HISTORY_NAMESPACE, str(thread_id))
-        return history or []
+        return self._trim_history(history or [])
 
     async def _save_history(self, thread_id: int, history: list) -> None:
-        await get_backend().set(_HISTORY_NAMESPACE, str(thread_id), history, ttl=_HISTORY_TTL)
+        await get_backend().set(
+            _HISTORY_NAMESPACE, str(thread_id), self._trim_history(history), ttl=_HISTORY_TTL
+        )
+
+    @staticmethod
+    def _trim_history(history: list) -> list:
+        """Keep recent complete turns, avoiding orphaned tool results."""
+        if len(history) <= _MAX_HISTORY_MESSAGES:
+            return history
+        start = len(history) - _MAX_HISTORY_MESSAGES
+        while start < len(history) and getattr(history[start], "type", None) != "human":
+            start += 1
+        return history[start:]
 
     # --- Debounced thread response ------------------------------------------
 

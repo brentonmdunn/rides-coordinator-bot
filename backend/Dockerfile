@@ -19,7 +19,7 @@ RUN uv sync --no-cache --no-dev
 FROM python:3.13-slim
 
 # Install only runtime dependencies
-RUN apt update && apt install -y sqlite3 tzdata && \
+RUN apt update && apt install -y --no-install-recommends sqlite3 tzdata && \
     rm -rf /var/lib/apt/lists/*
 
 # Install Doppler from its signed Debian repository (secrets are fetched only at runtime).
@@ -29,6 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     echo "deb [signed-by=/usr/share/keyrings/doppler-archive-keyring.gpg] https://packages.doppler.com/public/cli/deb/debian any-version main" \
       > /etc/apt/sources.list.d/doppler-cli.list && \
     apt-get update && apt-get install -y --no-install-recommends doppler && \
+    apt-mark auto curl gnupg && apt-get autoremove -y && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -40,6 +41,7 @@ COPY --from=builder /app/.venv /app/.venv
 COPY . .
 
 ENV PATH="/app/.venv/bin:$PATH"
+ENV MALLOC_ARENA_MAX=2
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
@@ -50,4 +52,4 @@ ENTRYPOINT ["/doppler-entrypoint.sh"]
 # Expose port
 EXPOSE 8000
 
-CMD ["python", "-m", "uvicorn", "api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "api.app:app", "--host", "0.0.0.0", "--workers", "1", "--port", "8000"]

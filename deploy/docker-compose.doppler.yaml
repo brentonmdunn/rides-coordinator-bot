@@ -3,6 +3,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: redis
+    mem_limit: ${REDIS_MEMORY_LIMIT:-384m}
+    command: ["redis-server", "--maxmemory", "${REDIS_MAXMEMORY:-128mb}", "--maxmemory-policy", "allkeys-lru"]
     restart: unless-stopped
     volumes:
       - redis-data:/data
@@ -15,6 +17,8 @@ services:
   ride-bot:
     image: brentonmdunn/ride-bot:latest
     container_name: ride-bot
+    # Set after measuring peak usage; 0 leaves the app uncapped.
+    mem_limit: ${RIDE_BOT_MEMORY_LIMIT:-0}
     restart: unless-stopped
     environment:
       DOPPLER_TOKEN_FILE: /run/secrets/doppler_token
@@ -33,7 +37,7 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 10s
+      interval: 30s
       timeout: 3s
       retries: 3
       start_period: 60s

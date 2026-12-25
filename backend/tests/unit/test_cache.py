@@ -315,3 +315,26 @@ async def test_cache_stampede_prevention():
 
     # Crucially, the underlying function should only have been called ONCE
     mock_func.assert_called_once_with("foo")
+
+
+@pytest.mark.asyncio
+async def test_fallback_cache_evicts_across_namespaces():
+    backend = InMemoryBackend(maxsize=2)
+    await backend.set("one", "a", 1, ttl=None)
+    await backend.set("two", "b", 2, ttl=None)
+    assert await backend.get("one", "a") == (True, 1)
+    await backend.set("three", "c", 3, ttl=None)
+    assert await backend.get("two", "b") == (False, None)
+    assert await backend.get("one", "a") == (True, 1)
+    assert await backend.clear_all() == 2
+
+
+@pytest.mark.asyncio
+async def test_fallback_cache_purges_expired_entries_on_activity():
+    backend = InMemoryBackend()
+    with patch("shared.utils.cache_backends.time.monotonic", return_value=100):
+        await backend.set("one", "expired", 1, ttl=5)
+    with patch("shared.utils.cache_backends.time.monotonic", return_value=161):
+        await backend.set("two", "fresh", 2, ttl=None)
+        assert await backend.clear_namespace("one") == 0
+        assert await backend.clear_all() == 1
